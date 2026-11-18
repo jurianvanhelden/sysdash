@@ -3,6 +3,7 @@ import Tile from "@/components/Tile";
 import { systems } from "@/data/systems";
 import { sortSystems, summarizeSystems } from "@/lib/dashboard";
 import WeatherPanel from "@/components/WeatherPanel";
+import AviationPanel from "@/components/AviationPanel";
 
 const summary = summarizeSystems(systems);
 
@@ -59,6 +60,7 @@ export default function Home() {
       </section>
       
 <WeatherPanel />
+<AviationPanel />
 
 
       <footer className="mt-12 border-t border-slate-700 pt-5 text-sm text-slate-400">
