@@ -1,23 +1,40 @@
-// A reusable dashboard tile.
-// Its props are typed, so the editor warns us if a value is missing or has the wrong type.
 
-import { getStatus } from "../data/status";
-
+import { getStatus } from "../lib/status";
+import type { Limits, Status } from "../lib/status";
 
 type TileProps = {
   title: string;
   value: number;
   unit: string;
+  limits?: Limits;
 };
 
-export default function Tile({ title, value, unit }: TileProps) {
-  const status = getStatus(value);
+const statusStyles: Record<Status, {
+  label: string;
+  color: string;
+}> = {
+  ok: {
+    label: "OK",
+    color: "text-green-400",
+  },
+  warn: {
+    label: "Warning",
+    color: "text-yellow-400",
+  },
+  crit: {
+    label: "Critical",
+    color: "text-red-400",
+  },
+};
 
-  const statusColor = {
-    ok: "text-green-400",
-    warning: "text-yellow-400",
-    critical: "text-red-400",
-  };
+export default function Tile({
+  title,
+  value,
+  unit,
+  limits,
+}: TileProps) {
+  const status = getStatus(value, limits);
+  const style = statusStyles[status];
 
   return (
     <div className="rounded-xl bg-slate-800 p-5 shadow-lg">
@@ -32,10 +49,9 @@ export default function Tile({ title, value, unit }: TileProps) {
         </span>
       </p>
 
-      <p className={`mt-2 font-semibold ${statusColor[status]}`}>
-        Status: {status}
+      <p className={`mt-2 font-semibold ${style.color}`}>
+        Status: {style.label}
       </p>
     </div>
   );
 }
-
