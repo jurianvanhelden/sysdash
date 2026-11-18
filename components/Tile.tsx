@@ -9,21 +9,24 @@ type TileProps = {
   limits?: Limits;
 };
 
-const statusStyles: Record<Status, {
-  label: string;
-  color: string;
-}> = {
+const statusStyles: Record<
+  Status,
+  { label: string; color: string; border: string }
+> = {
   ok: {
-    label: "OK",
-    color: "text-green-400",
+    label: "Normal",
+    color: "text-emerald-300",
+    border: "border-slate-600",
   },
   warn: {
     label: "Warning",
-    color: "text-yellow-400",
+    color: "text-amber-300",
+    border: "border-amber-500",
   },
   crit: {
     label: "Critical",
-    color: "text-red-400",
+    color: "text-red-300",
+    border: "border-red-500",
   },
 };
 
@@ -37,21 +40,25 @@ export default function Tile({
   const style = statusStyles[status];
 
   return (
-    <div className="rounded-xl bg-slate-800 p-5 shadow-lg">
-      <h3 className="text-sm font-medium text-slate-400">
+    <article
+      className={`rounded-xl border-2 ${style.border} bg-slate-800 p-6 shadow-lg`}
+      aria-label={`${title}: ${value} ${unit}, ${style.label}`}
+    >
+      <h2 className="text-base font-medium text-slate-300">
         {title}
-      </h3>
+      </h2>
 
-      <p className="mt-2 text-3xl font-bold text-white">
+      <p className="mt-3 text-3xl font-bold tracking-tight text-white">
         {value}{" "}
-        <span className="text-lg font-normal text-slate-400">
+        <span className="text-base font-normal text-slate-300">
           {unit}
         </span>
       </p>
 
-      <p className={`mt-2 font-semibold ${style.color}`}>
-        Status: {style.label}
+      <p className={`mt-4 text-sm font-semibold ${style.color}`}>
+        <span aria-hidden="true">● </span>
+        {style.label}
       </p>
-    </div>
+    </article>
   );
 }
