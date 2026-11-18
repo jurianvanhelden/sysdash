@@ -1,36 +1,12 @@
 
 import Tile from "@/components/Tile";
 import { systems } from "@/data/systems";
-import { getStatus } from "@/lib/status";
+import { sortSystems, summarizeSystems } from "@/lib/dashboard";
+
+const summary = summarizeSystems(systems);
 
 
-// 1. Gesamtstatus berechnen
-const summary = systems.reduce(
-  (result, system) => {
-    const status = getStatus(system.value, system.limits);
-
-    result[status]++;
-
-    return result;
-  },
-  { ok: 0, warn: 0, crit: 0 }
-);
-
-// 2. Schweregrad festlegen
-const severity = {
-  crit: 0,
-  warn: 1,
-  ok: 2,
-};
-
-
-const sortedSystems = [...systems].sort((a, b) => {
-  const statusA = getStatus(a.value, a.limits);
-  const statusB = getStatus(b.value, b.limits);
-
-  return severity[statusA] - severity[statusB];
-});
-
+const sortedSystems = sortSystems(systems);
 
 
 export default function Home() {
