@@ -10,6 +10,7 @@ type AviationData = {
   pressure: number | null;
 };
 
+
 function parseAviationXml(xml: string): AviationData | null {
   const document = new DOMParser().parseFromString(
     xml,
@@ -33,13 +34,34 @@ function parseAviationXml(xml: string): AviationData | null {
     return Number.isFinite(value) ? value : null;
   }
 
+  // Visibility can contain values such as "6+"
+  const visibilityText = metar
+    .querySelector("visibility_statute_mi")
+    ?.textContent?.trim();
+
+  const visibility =
+    visibilityText && /^\d+(\.\d+)?\+?$/.test(visibilityText)
+      ? Number.parseFloat(visibilityText)
+      : null;
+
+  // Convert altimeter pressure from inHg to hPa
+  const pressureMb = readNumber("sea_level_pressure_mb");
+  const pressureInHg = readNumber("altim_in_hg");
+
+  const pressure =
+    pressureMb ??
+    (pressureInHg !== null
+      ? Math.round(pressureInHg * 33.8639)
+      : null);
+
   return {
     temperature: readNumber("temp_c"),
     wind: readNumber("wind_speed_kt"),
-    visibility: readNumber("visibility_statute_mi"),
-    pressure: readNumber("sea_level_pressure_mb"),
+    visibility,
+    pressure,
   };
 }
+
 
 export default function AviationPanel() {
   const [data, setData] = useState<AviationData | null>(null);
@@ -99,7 +121,7 @@ export default function AviationPanel() {
     ? [
         { label: "Temperature", value: data.temperature, unit: "°C" },
         { label: "Wind", value: data.wind, unit: "kt" },
-        { label: "Visibility", value: data.visibility, unit: "mi" },
+        { label: "Visibility",  value: data.visibility,  unit: data.visibility === 6 ? "mi or more" : "mi",},
         { label: "Air pressure", value: data.pressure, unit: "hPa" },
       ]
     : [];
