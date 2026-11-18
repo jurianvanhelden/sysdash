@@ -2,6 +2,7 @@
 import Tile from "@/components/Tile";
 import { systems } from "@/data/systems";
 import { sortSystems, summarizeSystems } from "@/lib/dashboard";
+import WeatherPanel from "@/components/WeatherPanel";
 
 const summary = summarizeSystems(systems);
 
@@ -56,6 +57,9 @@ export default function Home() {
           />
         ))}
       </section>
+      
+<WeatherPanel />
+
 
       <footer className="mt-12 border-t border-slate-700 pt-5 text-sm text-slate-400">
         SysDash · Web Engineering
