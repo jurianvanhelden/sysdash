@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import SystemDashboard from "@/components/SystemDashboard";
 import WeatherPanel from "@/components/WeatherPanel";
 import AviationPanel from "@/components/AviationPanel";
+import ExchangePanel from "@/components/ExchangePanel";
 
 export default function Home() {
   return (
@@ -38,6 +39,7 @@ export default function Home() {
       {/* Bestehende Wetter-APIs */}
       <WeatherPanel />
       <AviationPanel />
+      <ExchangePanel />
 
       {/* Fusszeile */}
       <footer className="mt-12 border-t border-slate-700 pt-5 text-sm text-slate-400">
