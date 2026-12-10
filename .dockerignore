@@ -1,0 +1,18 @@
+# Abhängigkeiten und Build-Ausgaben
+node_modules
+.next
+out
+
+# Geheimnisse
+.env
+.env*.local
+
+# Git, Editor, CI und Dokumentation
+.git
+.github
+.idea
+.vscode
+*.md
+Dockerfile
+.dockerignore
+.vercel
