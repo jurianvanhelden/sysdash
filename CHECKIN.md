@@ -2,7 +2,7 @@
 
 ## 1. Status
 
-Der Status wird in `lib/exchange.ts` in der Funktion
+Der Status wird in `lib/exchange.ts`, Zeilen 17–21, in der Funktion
 `getExchangeStatus()` berechnet:
 
 ```ts
@@ -20,7 +20,7 @@ berechnet den Status nur aus dem übergebenen Kurs.
 ## 2. Fehlerfall
 
 Wenn die API nicht antwortet oder einen Fehler liefert, zeigt
-`components/ExchangePanel.tsx` eine Fehlermeldung:
+`components/ExchangePanel.tsx`, Zeilen 23–25 und 61–68, eine Fehlermeldung:
 
 ```tsx
 if (!response.ok) {
@@ -43,7 +43,7 @@ Die Meldung wird im `catch` gespeichert und im Panel angezeigt:
 
 ## 3. Fehlende Daten
 
-In `app/api/exchange/route.ts` wird geprüft, ob das Feld `rates`
+In `app/api/exchange/route.ts`, Zeilen 24–32 und 39–51, wird geprüft, ob das Feld `rates`
 fehlt oder ungültig ist. Ausserdem wird geprüft, ob es leer ist
 oder ob ein Eintrag keinen gültigen EUR-Kurs enthält:
 
