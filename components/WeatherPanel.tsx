@@ -17,9 +17,7 @@ export default function WeatherPanel() {
   const [stale, setStale] = useState(false);
 
   const loadWeather = useCallback(async (signal?: AbortSignal) => {
-    setLoading(true);
-    setError(null);
-
+ 
     try {
       const response = await fetch("/api/weather", {
         cache: "no-store",
@@ -68,6 +66,8 @@ export default function WeatherPanel() {
   useEffect(() => {
     const controller = new AbortController();
 
+    // Initial data is loaded asynchronously; state reflects the request result.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void loadWeather(controller.signal);
 
     return () => controller.abort();
@@ -96,7 +96,11 @@ export default function WeatherPanel() {
 
         <button
           type="button"
-          onClick={() => void loadWeather()}
+          onClick={() => {
+            setLoading(true);
+            setError(null);
+            void loadWeather();
+            }}
           disabled={loading}
           className="rounded-lg bg-sky-700 px-5 py-3 font-semibold text-white hover:bg-sky-600 focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-sky-300 disabled:cursor-not-allowed disabled:opacity-60"
         >

@@ -86,17 +86,11 @@ export function sortSystemsBy(
     return sortBy(systems, "value", "desc");
   }
 
-  // Für den Schweregrad berechnen wir einen
-  // temporären Sortierschlüssel.
-  // Der Status wird NICHT in den Systemdaten gespeichert.
-  const withSeverity = systems.map((system) => ({
-    ...system,
-    severityRank: severity[
-      getStatus(system.value, system.limits)
-    ],
-  }));
+    // Nach Schweregrad sortieren, ohne die Originalliste zu verändern.
+  return [...systems].sort((a, b) => {
+    const statusA = getStatus(a.value, a.limits);
+    const statusB = getStatus(b.value, b.limits);
 
-  return sortBy(withSeverity, "severityRank").map(
-    ({ severityRank, ...system }) => system
-  );
+    return severity[statusA] - severity[statusB];
+  });
 }

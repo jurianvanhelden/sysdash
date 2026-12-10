@@ -69,9 +69,6 @@ export default function AviationPanel() {
   const [error, setError] = useState<string | null>(null);
 
   const loadData = useCallback(async (signal?: AbortSignal) => {
-    setLoading(true);
-    setError(null);
-
     try {
       const response = await fetch("/api/aviation", {
         cache: "no-store",
@@ -112,6 +109,10 @@ export default function AviationPanel() {
 
   useEffect(() => {
     const controller = new AbortController();
+
+
+    // Initial data is loaded asynchronously; state reflects the request result.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void loadData(controller.signal);
 
     return () => controller.abort();
@@ -140,7 +141,10 @@ export default function AviationPanel() {
 
         <button
           type="button"
-          onClick={() => void loadData()}
+           onClick={() => {  
+            setLoading(true);
+              setError(null);
+                void loadData();}}
           disabled={loading}
           className="rounded-lg bg-sky-700 px-5 py-3 font-semibold text-white hover:bg-sky-600 focus-visible:outline focus-visible:outline-4 focus-visible:outline-sky-300 disabled:opacity-60"
         >
