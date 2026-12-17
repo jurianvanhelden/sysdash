@@ -1,5 +1,11 @@
 import { defineConfig, devices } from "@playwright/test";
 
+try {
+  process.loadEnvFile(".env.local");
+} catch {
+  // In CI, variables are provided by the pipeline.
+}
+
 const baseURL = process.env.BASE_URL ?? "http://localhost:3000";
 
 export default defineConfig({
