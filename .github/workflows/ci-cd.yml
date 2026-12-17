@@ -1,0 +1,172 @@
+# CI/CD-Pipeline für SysDash, Stand Tag 8  (Ablage: .github/workflows/ci-cd.yml)
+# ---------------------------------------------------------------------------
+# Neu gegenüber Tag 7 (mit "# NEU Tag 8" markiert):
+#   1. "npm test" statt "npm test --if-present": fehlt das Test-Skript, wird es rot.
+#   2. Der Docker-Job testet das fertige Image zusätzlich mit Playwright (E2E).
+#
+#   pruefen ──> docker (Image bauen, starten, Health-Check, E2E) ──> deploy
+#
+# Grundsatz: Was hier nicht drinsteht, passiert nicht. Niemand deployt von Hand.
+# ---------------------------------------------------------------------------
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch: # erlaubt einen manuellen Start im Actions-Tab (gleiche Pipeline!)
+
+# Least Privilege: Der Workflow darf den Code nur lesen.
+permissions:
+  contents: read
+
+# Ein neuer Push bricht den noch laufenden Lauf für denselben Branch ab.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: "24"
+  NEXT_TELEMETRY_DISABLED: "1"
+  # Commit-Hash wird beim Build eingebaut und unter /api/health angezeigt.
+  GIT_SHA: ${{ github.sha }}
+
+jobs:
+  # ---------------------------------------------------------------- CI ----
+  pruefen:
+    name: Prüfen (Lint · Typen · Unit-Tests · Audit · Build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Code holen
+        uses: actions/checkout@v7
+
+      - name: Node.js einrichten
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      # npm ci installiert exakt den Stand aus package-lock.json.
+      - name: Abhängigkeiten installieren
+        run: npm ci
+
+      # Billige, schnelle Prüfungen zuerst (fail fast).
+      - name: Lint
+        run: npm run lint
+
+      - name: Typen prüfen
+        run: npm run typecheck
+
+      # NEU Tag 8: ohne --if-present. Kein Test-Skript = rot, nicht still grün.
+      - name: Unit-Tests (Vitest)
+        run: npm test
+
+      # Bekannte, schwere Sicherheitslücken in dem, was ausgeliefert wird → rot.
+      - name: Abhängigkeiten auf Sicherheitslücken prüfen
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Build
+        run: npm run build
+
+  # ----------------------------------- Container bauen und E2E testen ----
+  docker:
+    name: Docker-Image bauen & E2E testen
+    needs: pruefen
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      # NEU Tag 8: Node und Abhängigkeiten, damit Playwright hier laufen kann.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Abhängigkeiten installieren
+        run: npm ci
+
+      - name: Image bauen
+        run: docker build --build-arg GIT_SHA=${{ github.sha }} -t sysdash:${{ github.sha }} .
+
+      # NEU Tag 8: Wegwerf-Zugangsdaten nur für diesen Lauf. Zufällig erzeugt,
+      # im Log maskiert, nach dem Lauf verschwunden. Keine echten Secrets!
+      - name: Test-Zugangsdaten erzeugen
+        run: |
+          password=$(openssl rand -hex 16)
+          secret=$(openssl rand -base64 48)
+          echo "::add-mask::$password"
+          echo "::add-mask::$secret"
+          echo "APP_USER=e2e" >> "$GITHUB_ENV"
+          echo "APP_PASSWORD=$password" >> "$GITHUB_ENV"
+          echo "JWT_SECRET=$secret" >> "$GITHUB_ENV"
+
+      # Smoke-Test: Startet der Container wirklich und antwortet er?
+      - name: Container starten & Health-Check
+        run: |
+          docker run -d --name sysdash -p 3000:3000 \
+            -e APP_USER -e APP_PASSWORD -e JWT_SECRET \
+            sysdash:${{ github.sha }}
+          curl --fail --silent --show-error --retry 10 --retry-delay 2 --retry-all-errors \
+            http://localhost:3000/api/health
+
+      # NEU Tag 8: E2E gegen genau das Image, das später ausgeliefert würde.
+      - name: Browser für Playwright installieren
+        run: npx playwright install --with-deps chromium
+
+      - name: E2E-Tests (Playwright)
+        run: npx playwright test
+        env:
+          BASE_URL: http://localhost:3000
+
+      - name: Container-Logs
+        if: always()
+        run: docker logs sysdash
+
+  # ---------------------------------------------------------------- CD ----
+  # Unverändert seit Tag 7: needs sorgt dafür, dass ein roter Test den Deploy stoppt.
+  deploy:
+    name: Deploy auf Vercel (Production)
+    needs: [pruefen, docker]
+    # Nur echte Pushes auf main deployen – Pull Requests werden nur geprüft.
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: production
+      url: ${{ vars.PROD_URL }}
+    env:
+      # Kommen aus Settings → Secrets and variables → Actions. Nie ins YAML schreiben!
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      # Feste Hauptversion statt "latest": morgen verhält sich die Pipeline wie heute.
+      - name: Vercel CLI installieren
+        run: npm install --global vercel@68
+
+      - name: Vercel-Konfiguration holen
+        run: vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
+
+      - name: Für Vercel bauen
+        run: vercel build --prod --token="$VERCEL_TOKEN"
+
+      - name: Ausliefern
+        run: |
+          url=$(vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN")
+          echo "Deployment: $url" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Smoke-Test Production
+        if: vars.PROD_URL != ''
+        run: |
+          curl --fail --silent --show-error --retry 10 --retry-delay 3 --retry-all-errors \
+            "${{ vars.PROD_URL }}/api/health"
